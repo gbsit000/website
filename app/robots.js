@@ -1,6 +1,10 @@
 export default function robots() {
   return {
-    rules: { userAgent: "*", allow: "/" },
+    rules: {
+      userAgent: "*",
+      allow: "/",
+      disallow: ["/dashboard/", "/login/", "/api/"],
+    },
     sitemap: `${process.env.NEXT_PUBLIC_SITE_URL || "https://triplerichproduction.co.id"}/sitemap.xml`,
   };
 }
