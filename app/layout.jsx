@@ -12,8 +12,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: "Your TRIPLE RICH PRODUCTION",
-  description: "Your TRIPLE RICH PRODUCTION",
+  title: "Triple Rich Production",
+  description: "Kategori produk: Fitting, Tubing, Valves, Plate, dan lainnya.",
+  icons: {
+    icon: "/favicon.ico",
+  },
 };
 
 export default function RootLayout({ children }) {
