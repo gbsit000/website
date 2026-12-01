@@ -1,7 +1,12 @@
 import { cache } from "react";
-import Custom404 from "@/app/404";
+import { notFound, permanentRedirect } from "next/navigation";
 import ProductDetail from "@/components/ProductDetail";
 import prisma from "@/lib/prisma";
+import { slugify } from "@/lib/slugify";
+
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://triplerichproduction.co.id";
+const BRAND = "Triple Rich Production";
 
 const getPublishedProduct = cache(async (id) => {
   const productId = Number(id);
@@ -10,15 +15,18 @@ const getPublishedProduct = cache(async (id) => {
   return prisma.products.findFirst({
     where: { id: productId, published: true },
     include: {
-      images: {
-        select: {
-          id: true,
-          name: true,
-        },
-      },
+      images: { select: { id: true, name: true } },
     },
   });
 });
+
+// Pastikan URL gambar absolut
+const toAbsoluteUrl = (url) => {
+  if (!url) return null;
+  return url.startsWith("http")
+    ? url
+    : `${SITE_URL}${url.startsWith("/") ? "" : "/"}${url}`;
+};
 
 export async function generateMetadata({ params }) {
   const { id } = await params;
@@ -26,35 +34,32 @@ export async function generateMetadata({ params }) {
 
   if (!product) {
     return {
-      title: "Produk tidak ditemukan | PStore",
+      title: `Produk tidak ditemukan | ${BRAND}`,
       robots: { index: false, follow: false },
     };
   }
 
-  // Bersihkan meta description (metaDescription dulu, fallback ke description)
   const description = (product.metaDescription || product.description || "")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 160);
 
-  // Ambil URL gambar pertama untuk Open Graph preview
-  const imageUrl = product.images?.[0]?.name;
-  const ogImages = imageUrl
-    ? [{ url: imageUrl, width: 800, height: 800, alt: product.name }]
-    : [];
+  const imageUrl = toAbsoluteUrl(product.images?.[0]?.name);
+  const canonical = `${SITE_URL}/products/${product.id}/${slugify(product.name)}`;
 
   return {
-    title: `${product.name} | PStore`,
+    title: `${product.name} | ${BRAND}`,
     description,
     keywords: product.metaKeywords || product.tag || product.name,
-    // Open Graph (preview saat link di-share ke WA, Facebook, LinkedIn, dll)
+    alternates: { canonical },
     openGraph: {
       title: product.name,
       description,
-      type: "article",
-      images: ogImages,
+      url: canonical,
+      siteName: BRAND,
+      type: "website",
+      images: imageUrl ? [{ url: imageUrl, alt: product.name }] : [],
     },
-    // Twitter Card
     twitter: {
       card: imageUrl ? "summary_large_image" : "summary",
       title: product.name,
@@ -65,12 +70,17 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function ProductDetailPage({ params }) {
-  const { id } = await params;
+  const { id, slug } = await params;
   const product = await getPublishedProduct(id);
 
-  // notFound() mengirim status HTTP 404 sungguhan (bukan soft 404)
-  // dan memakai app/not-found.jsx untuk tampilannya.
-  if (!product) return <Custom404 />;
+  // 404 sungguhan (bukan soft 404)
+  if (!product) notFound();
+
+  // Slug salah -> redirect 301 ke URL yang benar
+  const correctSlug = slugify(product.name);
+  if (slug !== correctSlug) {
+    permanentRedirect(`/products/${product.id}/${correctSlug}`);
+  }
 
   return (
     <main className="bg-white py-6">
