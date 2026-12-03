@@ -1,70 +1,77 @@
-import ProductPagination from "@/components/ProductPagination";
+// app/(public)/categorie/[id]/[slug]/page.jsx
+import { notFound } from "next/navigation";
 import Link from "next/link";
+import ProductPagination from "@/components/ProductPagination";
 import ProductCard from "@/components/ProductCard";
-import { prisma } from "@/lib/prisma"; // 1. Tambahkan import Prisma Client
+import { prisma } from "@/lib/prisma";
+import { slugify } from "@/lib/slugify"; // pakai slugify bersama, sama dengan halaman produk
 
-function slugify(text) {
-  if (!text) return "";
-  return text
-    .toString()
-    .toLowerCase()
-    .trim()
-    .replace(/\s+/g, "-")
-    .replace(/[^\w\-]+/g, "")
-    .replace(/\-\-+/g, "-");
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://triplerichproduction.co.id";
+const BRAND = "Triple Rich Production";
+
+export async function generateMetadata({ params, searchParams }) {
+  const { id, slug } = await params;
+  const sp = await searchParams;
+
+  const base = `${SITE_URL}/categorie/${id}/${slug}`;
+  const title = slug.replace(/-/g, " ");
+
+  // URL dengan parameter apa pun (?page=, ?limit=, ?q=, dst.) tidak diindeks
+  const hasParams = Object.keys(sp || {}).length > 0;
+
+  return {
+    title: `Katalog ${title} | ${BRAND}`,
+    description: `Daftar produk ${title} dari ${BRAND}.`,
+    // halaman bersih: canonical ke dirinya; berparameter: cukup noindex
+    alternates: hasParams ? undefined : { canonical: base },
+    robots: hasParams ? { index: false, follow: true } : undefined,
+  };
 }
-
-// 2. Fungsi fetchProducts DIHAPUS karena tidak lagi diperlukan
 
 export default async function CategoryPage({ params, searchParams }) {
   const { id, slug } = await params;
   const sParam = await searchParams;
 
-  const page = parseInt(sParam?.page || "1", 10);
-  const limit = parseInt(sParam?.limit || "20", 10);
+  const categorieId = parseInt(id, 10);
+  if (!Number.isInteger(categorieId) || categorieId <= 0) notFound();
+
+  // Validasi dan batasi nilai dari URL
+  const page = Math.max(parseInt(sParam?.page || "1", 10) || 1, 1);
+  const limit = Math.min(
+    Math.max(parseInt(sParam?.limit || "20", 10) || 20, 1),
+    100,
+  );
   const query = sParam?.q || "";
 
-  // 3. Logika skip untuk paginasi (diambil dari route_3.js)
   const skip = (page - 1) * limit;
 
-  // 4. Kondisi pencarian (diambil dari route_3.js)
   const whereCondition = {
-    name: {
-      contains: query,
-    },
-    categorieId: parseInt(id), // Filter berdasarkan kategori dari URL
-    published: true, // Hanya tampilkan produk yang dipublikasi
+    name: { contains: query },
+    categorieId,
+    published: true,
   };
 
-  // 5. Eksekusi database langsung menggunakan Prisma
   const [products, totalProduct] = await prisma.$transaction([
     prisma.products.findMany({
       where: whereCondition,
-      skip: skip,
+      skip,
       take: limit,
       orderBy: { createdAt: "desc" },
       include: {
-        images: {
-          select: {
-            id: true,
-            name: true,
-          },
-        },
+        images: { select: { id: true, name: true } },
       },
     }),
-    prisma.products.count({
-      where: whereCondition,
-    }),
+    prisma.products.count({ where: whereCondition }),
   ]);
 
   return (
     <div style={{ padding: "24px" }} className="bg-gray-50">
       <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <h2 className="mb-6 text-2xl font-bold capitalize tracking-tight text-gray-900">
-          Katalog Produk {slug}
+          Katalog Produk {slug.replace(/-/g, " ")}
         </h2>
 
-        {/* Grid Layout: 1 Kolom (Mobile), 2 Kolom (Tablet), 3-4 Kolom (Desktop) */}
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           {products.map((item) => (
             <Link
@@ -72,13 +79,12 @@ export default async function CategoryPage({ params, searchParams }) {
               href={`/products/${item.id}/${slugify(item.name)}`}
               className="w-full block text-center text-xs font-medium text-white transition-colors"
             >
-              <ProductCard key={item.id} product={item} />
+              <ProductCard product={item} />
             </Link>
           ))}
         </div>
       </section>
 
-      {/* 3. Komponen Antd Pagination (Client Component) */}
       <ProductPagination total={totalProduct} page={page} limit={limit} />
     </div>
   );

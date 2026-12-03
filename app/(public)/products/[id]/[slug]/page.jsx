@@ -1,3 +1,4 @@
+// app/(public)/products/[id]/[slug]/page.jsx
 import { cache } from "react";
 import { notFound, permanentRedirect } from "next/navigation";
 import ProductDetail from "@/components/ProductDetail";
@@ -28,8 +29,9 @@ const toAbsoluteUrl = (url) => {
     : `${SITE_URL}${url.startsWith("/") ? "" : "/"}${url}`;
 };
 
-export async function generateMetadata({ params }) {
+export async function generateMetadata({ params, searchParams }) {
   const { id } = await params;
+  const sp = await searchParams;
   const product = await getPublishedProduct(id);
 
   if (!product) {
@@ -47,11 +49,16 @@ export async function generateMetadata({ params }) {
   const imageUrl = toAbsoluteUrl(product.images?.[0]?.name);
   const canonical = `${SITE_URL}/products/${product.id}/${slugify(product.name)}`;
 
+  // URL yang memakai parameter (?page=, ?limit=, ?utm_..., dst.) tidak diindeks
+  const hasParams = Object.keys(sp || {}).length > 0;
+
   return {
     title: `${product.name} | ${BRAND}`,
     description,
     keywords: product.metaKeywords || product.tag || product.name,
-    alternates: { canonical },
+    // halaman bersih: canonical ke dirinya; berparameter: cukup noindex
+    alternates: hasParams ? undefined : { canonical },
+    robots: hasParams ? { index: false, follow: true } : undefined,
     openGraph: {
       title: product.name,
       description,
