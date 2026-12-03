@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireDashboardAccess } from "@/lib/auth";
 
 export async function GET(request) {
   try {
@@ -21,10 +22,8 @@ export async function GET(request) {
         where: whereCondition,
       }),
     ]);
-    console.log("Fetched roles:", roles);
     return NextResponse.json({ data: roles, total: total }, { status: 200 });
   } catch (error) {
-    console.log("Error fetching roles:", error);
     return NextResponse.json(
       { error: "Internal Server Error" },
       { status: 500 },
@@ -33,6 +32,9 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  if (!(await requireDashboardAccess())) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
   try {
     const body = await request.json();
     const { role } = body;

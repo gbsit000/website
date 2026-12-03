@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { aboutValidation } from "@/validation/aboutValidation";
-
+import { requireDashboardAccess } from "@/lib/auth";
 export async function PUT(request, { params }) {
+  if (!(await requireDashboardAccess())) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
   try {
     const { id } = await params;
     const body = await request.json();
@@ -41,6 +45,10 @@ export async function PUT(request, { params }) {
 }
 
 export async function DELETE(request, { params }) {
+  if (!(await requireDashboardAccess())) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
   try {
     const { id } = await params;
     await prisma.abouts.delete({

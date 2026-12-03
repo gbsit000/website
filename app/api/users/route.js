@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { userValidation } from "@/validation/userValidation";
 import bcrypt from "bcryptjs"; // Import bcrypt untuk enkripsi
+import { requireDashboardAccess } from "@/lib/auth";
 
 export async function GET() {
   try {
@@ -28,6 +29,9 @@ export async function GET() {
 }
 
 export async function POST(request) {
+  if (!(await requireDashboardAccess())) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
   try {
     const body = await request.json();
     const { error } = userValidation(body, false);

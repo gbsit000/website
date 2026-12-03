@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidateTag, unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { requireDashboardAccess } from "@/lib/auth";
 
 // Query daftar brand (dipisah supaya bisa dibungkus cache)
 async function fetchBrands({ query, page, limit, all }) {
@@ -69,6 +70,9 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  if (!(await requireDashboardAccess())) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
   try {
     const body = await request.json();
     const { name, published } = body;

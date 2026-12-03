@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma"; //
 import { bannerValidation } from "@/validation/bannerValidation"; //
 import { v2 as cloudinary } from "cloudinary";
+import { requireDashboardAccess } from "@/lib/auth";
 
 // Konfigurasi Cloudinary dari environment variables
 cloudinary.config({
@@ -29,6 +30,9 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  if (!(await requireDashboardAccess())) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
   try {
     const formData = await request.formData(); //[cite: 3]
 

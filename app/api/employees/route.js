@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { employessVAlidation } from "@/validation/employess";
+import { requireDashboardAccess } from "@/lib/auth";
+
 export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
@@ -36,6 +38,9 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  if (!(await requireDashboardAccess())) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
   try {
     const body = await request.json();
     const { name, email, phone, role_id, published } = body;

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { userValidation } from "@/validation/userValidation";
 import bcrypt from "bcryptjs";
+import { userValidation } from "@/validation/userValidation";
+import { requireDashboardAccess } from "@/lib/auth";
 
 export async function GET(request, { params }) {
   try {
@@ -35,6 +36,9 @@ export async function GET(request, { params }) {
 }
 
 export async function PUT(request, { params }) {
+  if (!(await requireDashboardAccess())) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
   try {
     const { id } = await params;
     const body = await request.json();
@@ -108,6 +112,9 @@ export async function PUT(request, { params }) {
 }
 
 export async function DELETE(request, { params }) {
+  if (!(await requireDashboardAccess())) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
   try {
     const { id } = await params;
 

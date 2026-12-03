@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { v2 as cloudinary } from "cloudinary";
-
+import { requireDashboardAccess } from "@/lib/auth";
 // Konfigurasi Cloudinary
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -26,6 +26,9 @@ const getCloudinaryPublicId = (url) => {
 };
 
 export async function DELETE(request, { params }) {
+  if (!(await requireDashboardAccess())) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
   try {
     const { id } = await params;
     const imageId = parseInt(id);

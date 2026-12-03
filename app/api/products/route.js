@@ -3,7 +3,7 @@ import { revalidateTag, unstable_cache, revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { productValidation } from "@/validation/productValidation";
 import { v2 as cloudinary } from "cloudinary";
-
+import { requireDashboardAccess } from "@/lib/auth";
 // Konfigurasi Cloudinary
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -90,6 +90,9 @@ export async function GET(request) {
 
 // POST: /api/Products
 export async function POST(request) {
+  if (!(await requireDashboardAccess())) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
   try {
     const formData = await request.formData();
 

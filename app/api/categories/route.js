@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidateTag, unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { categorieValidation } from "@/validation/categorieValidation";
-
+import { requireDashboardAccess } from "@/lib/auth";
 import fs from "fs";
 import path from "path";
 
@@ -83,6 +83,9 @@ export async function GET(request) {
 // 2. POST: Membuat Kategori & Upload Gambar
 // ==========================================
 export async function POST(request) {
+  if (!(await requireDashboardAccess())) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
   try {
     const formData = await request.formData();
 
