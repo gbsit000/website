@@ -10,7 +10,7 @@ export async function GET(request) {
     const skip = (page - 1) * limit;
 
     const whereCondition = {
-      role: { contains: query },
+      name: { contains: query },
     };
 
     const [roles, total] = await prisma.$transaction([
@@ -21,9 +21,10 @@ export async function GET(request) {
         where: whereCondition,
       }),
     ]);
-
+    console.log("Fetched roles:", roles);
     return NextResponse.json({ data: roles, total: total }, { status: 200 });
   } catch (error) {
+    console.log("Error fetching roles:", error);
     return NextResponse.json(
       { error: "Internal Server Error" },
       { status: 500 },

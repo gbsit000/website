@@ -112,7 +112,7 @@ export default function RolePage() {
   };
 
   const columns = [
-    { title: "Nama Role", dataIndex: "role", key: "role" },
+    { title: "Nama Role", dataIndex: "name", key: "name" },
     {
       title: "Aksi",
       width: 150,

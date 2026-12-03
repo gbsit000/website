@@ -101,7 +101,6 @@ model roles {
   name      String?
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
-  // Relasi balik (satu Role bisa dimiliki banyak Employes)
   employees  employees[]
   users     users[]
 }
