@@ -136,7 +136,7 @@ const FormModal = ({ isOpen, onClose, initialData, refreshData, roles }) => {
             placeholder="Pilih peran pengguna"
             options={roles.map((role) => ({
               value: role.id,
-              label: role.role.charAt(0).toUpperCase() + role.role.slice(1),
+              label: role.name.charAt(0).toUpperCase() + role.name.slice(1),
             }))}
           />
         </Form.Item>

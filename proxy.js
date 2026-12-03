@@ -1,26 +1,20 @@
-import { withAuth } from "next-auth/middleware";
 import { NextResponse } from "next/server";
+import { getToken } from "next-auth/jwt";
 
-export default withAuth(
-  // Nama fungsi diubah dari middleware menjadi proxy
-  function proxy(req) {
-    // Di sini Anda bisa menambahkan logika Role jika mau.
-    // Contoh: req.nextauth.token.role === "marketing"
-    return NextResponse.next();
-  },
-  {
-    callbacks: {
-      authorized: ({ token }) => !!token, // Izinkan masuk jika ada token (sudah login)
-    },
-    pages: {
-      signIn: "/login", // Jika belum login, lempar ke halaman ini
-    },
-  },
-);
+const ALLOWED = ["admin"]; // samakan dengan DASHBOARD_ROLES
 
-// Tentukan rute mana saja yang mau dilindungi
+export async function proxy(req) {
+  const token = await getToken({
+    req,
+    secret: process.env.NEXTAUTH_SECRET,
+  });
+
+  if (token && ALLOWED.includes(token.role)) return NextResponse.next();
+
+  // Bukan admin / belum login: tampil 404, URL tetap /dashboard
+  return NextResponse.rewrite(new URL("/halaman-tidak-ada", req.url));
+}
+
 export const config = {
-  matcher: [
-    "/dashboard/:path*", // Melindungi semua rute di dalam folder dashboard
-  ],
+  matcher: ["/dashboard/:path*"],
 };

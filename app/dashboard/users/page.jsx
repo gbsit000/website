@@ -82,7 +82,7 @@ const UsersPage = () => {
       key: "role",
       render: (_, record) => {
         // Asumsi API Anda melakukan 'include: { role: true }'
-        const roleName = record.role.role || "Unknown";
+        const roleName = record.role.name || "Unknown";
 
         let color = "default";
         if (roleName.toLowerCase() === "admin") color = "red";

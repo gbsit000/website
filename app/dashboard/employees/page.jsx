@@ -300,7 +300,7 @@ export default function EmployePage() {
               <Select placeholder="Pilih jabatan" allowClear>
                 {roles.map((role) => (
                   <Select.Option key={role.id} value={role.id}>
-                    {role.role}
+                    {role.name}
                   </Select.Option>
                 ))}
               </Select>
