@@ -21,12 +21,22 @@ export default async function sitemap() {
       changeFrequency: "monthly",
       priority: 0.5,
     },
+    {
+      url: `${BASE_URL}/products`,
+      changeFrequency: "daily",
+      priority: 0.8,
+    },
   ];
 
   // Halaman dinamis dari database
   const products = await prisma.products.findMany({
     where: { published: true },
-    select: { id: true, name: true, UpdatedAt: true },
+    select: {
+      id: true,
+      name: true,
+      UpdatedAt: true,
+      images: { select: { name: true } },
+    },
   });
 
   const productPages = products.map((product) => ({
@@ -34,6 +44,11 @@ export default async function sitemap() {
     lastModified: product.UpdatedAt,
     changeFrequency: "weekly",
     priority: 0.7,
+    // hanya URL absolut (https://...), maksimal 1000 gambar per halaman
+    images: product.images
+      .map((img) => img.name)
+      .filter((url) => url && url.startsWith("http"))
+      .slice(0, 1000),
   }));
 
   return [...staticPages, ...productPages];
